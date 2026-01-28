@@ -1,0 +1,62 @@
+version: "3.9"
+
+services:
+
+  mariadb:
+    image: mariadb:10.6
+    container_name: mariadb
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: appdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - backend
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: always
+    ports:
+      - "15672:15672"
+    networks:
+      - backend
+
+  memcached:
+    image: memcached:latest
+    container_name: memcached
+    restart: always
+    networks:
+      - backend
+
+  app:
+    build: ./app
+    container_name: app
+    restart: always
+    depends_on:
+      - mariadb
+      - rabbitmq
+      - memcached
+    networks:
+      - backend
+
+  nginx:
+    build: ./nginx
+    container_name: nginx
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - app
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  mariadb_data:
